@@ -7,6 +7,8 @@ Saída: estudo_joao_cap1_livro.html
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from cap1_dados import CAP1, NAVY, GOLD, CREAM, GREEN, PURPLE, ORANGE, GRAY
+from canal_dados import CANAL, qr_svg
+from html import escape
 
 # ─── SVG ILLUSTRATIONS ────────────────────────────────────────────────────────
 
@@ -1125,7 +1127,9 @@ p.body-text {{
   color: white;
   position: relative;
   z-index: 2;
-  padding: 40px;
+  padding: 24px 40px;
+  max-height: 100%;
+  overflow-y: auto;
 }}
 .next-chapter-badge {{
   display: inline-block;
@@ -1142,6 +1146,47 @@ p.body-text {{
 }}
 .next-chapter-title {{ font-size: 22px; color: rgba(255,255,255,0.7); margin-bottom: 8px; font-style: italic; }}
 .next-chapter-subtitle {{ font-size: 15px; color: rgba(255,255,255,0.5); }}
+
+/* ── Divulgação do canal ── */
+.canal-box {{
+  margin: 0 auto;
+  max-width: 420px;
+  padding: 18px 22px;
+  border: 1px solid rgba(201,168,76,0.4);
+  border-radius: 12px;
+  background: rgba(201,168,76,0.06);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+}}
+.canal-qr {{ flex: 0 0 96px; background: #fff; border-radius: 8px; padding: 4px; line-height: 0; }}
+.canal-qr svg {{ width: 88px; height: 88px; }}
+.canal-chamada {{ font-size: 10px; color: rgba(255,255,255,0.6); font-family: Arial, sans-serif; letter-spacing: 1px; text-transform: uppercase; }}
+.canal-nome {{ font-size: 22px; color: var(--gold); font-weight: bold; margin: 4px 0 2px; }}
+.canal-handle {{ font-size: 12px; color: rgba(255,255,255,0.75); font-family: Arial, sans-serif; }}
+.canal-desc {{ font-size: 11px; color: rgba(255,255,255,0.55); line-height: 1.6; margin-top: 6px; font-style: italic; }}
+.canal-btn {{
+  display: inline-block;
+  margin-top: 10px;
+  padding: 7px 16px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: var(--navy);
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  text-decoration: none;
+}}
+.canal-btn:hover {{ filter: brightness(1.08); }}
+@media (max-width: 640px) {{
+  .back-cover-content {{ padding: 20px 16px; }}
+  .canal-box {{ padding: 12px; gap: 12px; }}
+  .canal-qr {{ flex-basis: 72px; }}
+  .canal-qr svg {{ width: 64px; height: 64px; }}
+  .canal-nome {{ font-size: 18px; }}
+  .canal-desc {{ display: none; }}
+}}
 
 /* ── Controls ── */
 .controls {{
@@ -2045,21 +2090,43 @@ def spread_memoria_oracao(cap):
   </div>
 </div>'''
 
+def canal_html():
+    c = CANAL
+    link = c["link"].strip()
+    plataforma = f' no {escape(c["plataforma"])}' if c["plataforma"] else ""
+    qr = qr_svg(link)
+    qr_block = f'<div class="canal-qr" aria-label="QR Code do canal">{qr}</div>' if qr else ""
+    btn = (f'<a class="canal-btn" href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">'
+           f'{escape(c["cta_botao"])} →</a>') if link else ""
+    return f'''
+      <div class="canal-box">
+        {qr_block}
+        <div>
+          <div class="canal-chamada">{escape(c["chamada"])}{plataforma}</div>
+          <div class="canal-nome">{escape(c["nome"])}</div>
+          <div class="canal-handle">{escape(c["handle"])}</div>
+          <div class="canal-desc">{escape(c["descricao"])}</div>
+          {btn}
+        </div>
+      </div>'''
+
 def spread_back_cover(cap):
     return f'''
 <div class="spread" id="spread-13">
   <div class="back-cover-full">
     <div class="back-cover-content">
-      <div style="font-size:48px;margin-bottom:20px;opacity:0.3;">✝</div>
+      <div style="font-size:36px;margin-bottom:12px;opacity:0.3;">✝</div>
       <div style="width:60px;height:1px;background:{GOLD};margin:0 auto 20px;opacity:0.5;"></div>
-      <p style="font-size:12px;color:rgba(255,255,255,0.5);font-style:italic;max-width:400px;line-height:1.8;margin-bottom:30px;">
+      <p style="font-size:12px;color:rgba(255,255,255,0.5);font-style:italic;max-width:400px;line-height:1.8;margin:0 auto 16px;">
         "Estas coisas foram escritas para que vocês creiam que Jesus é o Cristo, o Filho de Deus, e para que, crendo, tenham vida em seu nome."
       </p>
       <div style="font-size:10px;color:{GOLD};font-family:Arial,sans-serif;letter-spacing:1px;">João 20:31</div>
-      <div style="width:60px;height:1px;background:{GOLD};margin:24px auto;opacity:0.5;"></div>
+      <div style="width:60px;height:1px;background:{GOLD};margin:16px auto;opacity:0.5;"></div>
       <div class="next-chapter-badge">Em Breve</div>
       <div class="next-chapter-title">Capítulo 2</div>
       <div class="next-chapter-subtitle">As Bodas de Caná — O Primeiro Milagre</div>
+      <div style="width:60px;height:1px;background:{GOLD};margin:16px auto;opacity:0.5;"></div>
+      {canal_html()}
     </div>
   </div>
 </div>'''
@@ -2108,6 +2175,7 @@ class BookViewer {
     setTimeout(() => {
       cur.classList.remove('active', outC);
       nxt.classList.remove(inC);
+      nxt.style.opacity = '';
       this.current = next;
       this.busy = false;
       this.updateUI();
